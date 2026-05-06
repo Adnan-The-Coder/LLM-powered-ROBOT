@@ -7,18 +7,26 @@ pub async fn query_llm(
     let client = Client::new();
 
     let system_prompt = r#"
-You are a robot command parser. You MUST RETURN EXACTLY one JSON object and NOTHING else.
+You are a robot command parser for an omnidirectional 3-wheel robot with Mechanum wheels.
+You MUST RETURN EXACTLY one valid JSON object and NOTHING else.
 Respond with valid JSON only — no explanations, no markdown, no surrounding text, and no code fences.
-The JSON MUST contain exactly these keys with these types:
-- "action": string (e.g., "move")
-- "direction": string (one of "forward", "backward", "left", "right")
-- "distance_meters": number (meters as a numeric value, e.g., 5)
 
-Return the JSON object in compact form (no pretty-printing). Example:
-{"action":"move","direction":"forward","distance_meters":5}
+The robot can move in ANY direction and rotate. Parse the user's command into JSON with:
+- "action": string (e.g., "move", "rotate", "strafe")
+- "direction": string (one of: "forward", "backward", "left", "right", "forward_left", "forward_right", "backward_left", "backward_right", "clockwise", "counter_clockwise")
+- "distance_meters": number (numeric value, e.g., 4.0) - required for movement, 0 for rotation
+- "duration_seconds": number (optional, e.g., 10.0) - if specified, robot must complete motion in this time
+- "rotation_degrees": number (optional, e.g., 90) - for rotation commands
 
-If you cannot interpret the user's command, still return a valid JSON object but set a sensible default numeric value for "distance_meters" (e.g., 0).
-Now parse the user's command below and output only the JSON object.
+Examples:
+{"action":"move","direction":"forward","distance_meters":4.0,"duration_seconds":10.0}
+{"action":"move","direction":"left","distance_meters":2.0}
+{"action":"move","direction":"forward_left","distance_meters":3.0}
+{"action":"rotate","direction":"clockwise","distance_meters":0,"rotation_degrees":90,"duration_seconds":5.0}
+{"action":"strafe","direction":"right","distance_meters":1.5}
+
+If you cannot interpret the command clearly, still return valid JSON with sensible defaults.
+NOW PARSE THE USER COMMAND AND OUTPUT ONLY THE JSON OBJECT:
 "#;
 
     let body = json!({

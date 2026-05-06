@@ -5,6 +5,12 @@ pub struct RobotCommand {
     pub action: String,
     pub direction: String,
     pub distance_meters: f32,
+    /// Optional: execution duration in seconds. If specified, motion must complete in this time
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f32>,
+    /// Optional: rotation angle in degrees (for rotation commands)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rotation_degrees: Option<f32>,
 }
 
 impl RobotCommand {
@@ -64,7 +70,43 @@ impl RobotCommand {
             None => return Err(Box::from("missing field `distance_meters".to_string())),
         };
 
-        Ok(RobotCommand { action, direction, distance_meters })
+        // Parse optional duration
+        let duration_seconds = || -> Option<f32> {
+            if let Some(d) = v.get("duration_seconds") {
+                if let Some(n) = d.as_f64() { return Some(n as f32); }
+                if let Some(s) = d.as_str() { if let Ok(n) = s.parse::<f32>() { return Some(n); } }
+            }
+            if let Some(d) = v.get("duration") {
+                if let Some(n) = d.as_f64() { return Some(n as f32); }
+                if let Some(s) = d.as_str() { if let Ok(n) = s.parse::<f32>() { return Some(n); } }
+            }
+            if let Some(d) = v.get("time_seconds") {
+                if let Some(n) = d.as_f64() { return Some(n as f32); }
+                if let Some(s) = d.as_str() { if let Ok(n) = s.parse::<f32>() { return Some(n); } }
+            }
+            None
+        }();
+
+        // Parse optional rotation
+        let rotation_degrees = || -> Option<f32> {
+            if let Some(d) = v.get("rotation_degrees") {
+                if let Some(n) = d.as_f64() { return Some(n as f32); }
+                if let Some(s) = d.as_str() { if let Ok(n) = s.parse::<f32>() { return Some(n); } }
+            }
+            if let Some(d) = v.get("rotation") {
+                if let Some(n) = d.as_f64() { return Some(n as f32); }
+                if let Some(s) = d.as_str() { if let Ok(n) = s.parse::<f32>() { return Some(n); } }
+            }
+            None
+        }();
+
+        Ok(RobotCommand {
+            action,
+            direction,
+            distance_meters,
+            duration_seconds,
+            rotation_degrees,
+        })
     }
 }
 
